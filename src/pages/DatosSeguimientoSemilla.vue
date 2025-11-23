@@ -1,160 +1,159 @@
-
 <template>
-   <div class="row justify-center ">
-  <div class="col-8 q-pa-md" ref="printMe">
-    <div class="col10">
-    <img :src="output">
-    <q-item class="bg-grey-2">
+   <div class="row justify-center">
+    <div class="col-8 q-pa-md" ref="printMe">
+      <div class="col10">
+        <img :src="output">
+        <q-item class="bg-grey-2">
 
-      <q-item-section>
-        <q-item-label class="text-bold">
-          Módulo: Observador de la semilla de vida</q-item-label
+          <q-item-section>
+            <q-item-label class="text-bold">
+              Módulo: Observador de la semilla de vida</q-item-label
+            >
+            <q-item-label class="gray">
+              Fecha de diligenciamiento: {{ fechaActual }}
+            </q-item-label>
+          </q-item-section>
+          <q-btn round color="primary" icon="settings" size="md" flat>
+            <q-menu>
+              <div class="row no-wrap q-pa-md">
+                <div class="column">
+                  <div class="text-h6 q-mb-md">Ajustes</div>
+                  <q-toggle v-model="dense" label="Campos pequeños" />
+                  <q-btn label="Generar reporte" />
+                </div>
+              </div>
+            </q-menu>
+          </q-btn>
+        </q-item>
+
+        <q-form
+          @submit.prevent.stop="onSubmit"
+          spellcheck="true"
+          autocorrect="true"
+          autocapitalize="true"
+          autocomplete="true"
         >
-        <q-item-label class="gray">
-          Fecha de diligenciamiento: {{ fechaActual }}
-        </q-item-label>
-      </q-item-section>
-      <q-btn round color="primary" icon="settings" size="md" flat>
-        <q-menu>
-          <div class="row no-wrap q-pa-md">
-            <div class="column">
-              <div class="text-h6 q-mb-md">Ajustes</div>
-              <q-toggle v-model="dense" label="Campos pequeños" />
-              <q-btn label="Generar reporte" />
-            </div>
-          </div>
-        </q-menu>
-      </q-btn>
-    </q-item>
-
-    <q-form
-      @submit.prevent.stop="onSubmit"
-      spellcheck="true"
-      autocorrect="true"
-      autocapitalize="true"
-      autocomplete="true"
-    >
-      <div class="row">
-        <div class="col">
           <div class="row">
             <div class="col">
-              <div class="q-pa-sm">
-                <p class="field">Identificación*</p>
-                <q-input
-                  v-model="transitoarmonico.identificacion"
-                  :loading="busqueda.buscandogestante"
-                  :color="busqueda.color"
-                  bottom-slots
-                  outlined
-                  :dense="dense"
-                  lazy-rules
-                  :rules="[requerido(), min(3), soloNumeros()]"
-                  @change="buscarPorIdentificacion()"
-                >
-                  <template v-slot:hint v-if="busqueda.estadoMensaje">
-                    {{ busqueda.mensajeBuesqueda }}
-                  </template>
-                </q-input>
+              <div class="row">
+                <div class="col">
+                  <div class="q-pa-sm">
+                    <p class="field">Identificación*</p>
+                    <q-input
+                      v-model="transitoarmonico.identificacion"
+                      :loading="busqueda.buscandogestante"
+                      :color="busqueda.color"
+                      bottom-slots
+                      outlined
+                      :dense="dense"
+                      lazy-rules
+                      :rules="[requerido(), min(3), soloNumeros()]"
+                      @change="buscarPorIdentificacion()"
+                    >
+                      <template v-slot:hint v-if="busqueda.estadoMensaje">
+                        {{ busqueda.mensajeBuesqueda }}
+                      </template>
+                    </q-input>
+                  </div>
+                </div>
+                <div class="col">
+                  <div class="q-pa-sm">
+                    <p class="field">Nombres y apellidos*</p>
+                    <q-input
+                      v-model="transitoarmonico.nombreCompleto"
+                      outlined
+                      :dense="dense"
+                      spellcheck="true"
+                      lazy-rules
+                      :rules="[requerido(), min(3), soloTexto()]"
+                    ></q-input>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div class="col">
-              <div class="q-pa-sm">
-                <p class="field">Nombres y apellidos*</p>
-                <q-input
-                  v-model="transitoarmonico.nombreCompleto"
-                  outlined
-                  :dense="dense"
-                  spellcheck="true"
-                  lazy-rules
-                  :rules="[requerido(), min(3), soloTexto()]"
-                ></q-input>
-              </div>
-            </div>
-          </div>
-          <div class="row">
-            <div class="col">
-              <div class="q-pa-sm">
-                <p class="field">Fecha de nacimiento*</p>
-                <q-input
-                  ref="fechaNacimiento"
-                  outlined
-                  :dense="dense"
-                  v-model="transitoarmonico.fechaNacimiento"
-                  mask="date"
-                  :rules="['date']"
-                  placeholder="AAAA/MM/DD"
-                  @change="obtenerFechaDeCalendario()"
-                >
-                  <template v-slot:append>
-                    <q-icon name="event" class="cursor-pointer">
-                      <q-popup-proxy>
-                        <q-date
-                          v-model="transitoarmonico.fechaNacimiento"
-                          today-btn
-                          :locale="myLocale"
-                          :options="optionsFn"
-                        >
-                          <div class="row items-center justify-end q-gutter-sm">
-                            <q-btn
-                              label="Aceptar"
-                              color="primary"
-                              @click="obtenerFechaDeCalendario()"
-                              flat
-                              v-close-popup
-                            />
-                          </div>
-                        </q-date>
-                      </q-popup-proxy>
-                    </q-icon>
-                  </template>
-                </q-input>
-                <p v-if="fechaNacimientoValida">
-                  La edad es:
-                  <span class="text-bold" text-color="primary">{{
-                    edadBeneficiario
-                  }}</span>
-                </p>
-              </div>
-            </div>
+              <div class="row">
+                <div class="col">
+                  <div class="q-pa-sm">
+                    <p class="field">Fecha de nacimiento*</p>
+                    <q-input
+                      ref="fechaNacimiento"
+                      outlined
+                      :dense="dense"
+                      v-model="transitoarmonico.fechaNacimiento"
+                      mask="date"
+                      :rules="['date']"
+                      placeholder="AAAA/MM/DD"
+                      @change="obtenerFechaDeCalendario()"
+                    >
+                      <template v-slot:append>
+                        <q-icon name="event" class="cursor-pointer">
+                          <q-popup-proxy>
+                            <q-date
+                              v-model="transitoarmonico.fechaNacimiento"
+                              today-btn
+                              :locale="myLocale"
+                              :options="optionsFn"
+                            >
+                              <div class="row items-center justify-end q-gutter-sm">
+                                <q-btn
+                                  label="Aceptar"
+                                  color="primary"
+                                  @click="obtenerFechaDeCalendario()"
+                                  flat
+                                  v-close-popup
+                                />
+                              </div>
+                            </q-date>
+                          </q-popup-proxy>
+                        </q-icon>
+                      </template>
+                    </q-input>
+                    <p v-if="fechaNacimientoValida">
+                      La edad es:
+                      <span class="text-bold" text-color="primary">{{
+                        edadBeneficiario
+                      }}</span>
+                    </p>
+                  </div>
+                </div>
 
-            <div class="col">
-              <div class="q-pa-sm">
-                <p class="field">Fecha ingreso al programa*</p>
-                <q-input
-                  :dense="dense"
-                  outlined
-                  v-model="transitoarmonico.fechaIngreso"
-                  mask="date"
-                  :rules="['date']"
-                  placeholder="AAAA/MM/DD"
-                >
-                  <template v-slot:append>
-                    <q-icon name="event" class="cursor-pointer">
-                      <q-popup-proxy>
-                        <q-date
-                          v-model="transitoarmonico.fechaIngreso"
-                          today-btn
-                          :locale="myLocale"
-                          :options="optionsFn"
-                        >
-                          <div class="row items-center justify-end q-gutter-sm">
-                            <q-btn
-                              label="Aceptar"
-                              color="primary"
-                              @click="obtenerFechaDeCalendario()"
-                              flat
-                              v-close-popup
-                            />
-                          </div>
-                        </q-date>
-                      </q-popup-proxy>
-                    </q-icon>
-                  </template>
-                </q-input>
+                <div class="col">
+                  <div class="q-pa-sm">
+                    <p class="field">Fecha ingreso al programa*</p>
+                    <q-input
+                      :dense="dense"
+                      outlined
+                      v-model="transitoarmonico.fechaIngreso"
+                      mask="date"
+                      :rules="['date']"
+                      placeholder="AAAA/MM/DD"
+                    >
+                      <template v-slot:append>
+                        <q-icon name="event" class="cursor-pointer">
+                          <q-popup-proxy>
+                            <q-date
+                              v-model="transitoarmonico.fechaIngreso"
+                              today-btn
+                              :locale="myLocale"
+                              :options="optionsFn"
+                            >
+                              <div class="row items-center justify-end q-gutter-sm">
+                                <q-btn
+                                  label="Aceptar"
+                                  color="primary"
+                                  @click="obtenerFechaDeCalendario()"
+                                  flat
+                                  v-close-popup
+                                />
+                              </div>
+                            </q-date>
+                          </q-popup-proxy>
+                        </q-icon>
+                      </template>
+                    </q-input>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
  <!--        <div class="col-2">
           <div class="q-pa-sm">
             <div class="column items-start">
@@ -196,278 +195,278 @@
             </div>
           </div>
         </div> -->
-      </div>
+          </div>
 
-      <div class="q-pa-sm" v-show="fechaNacimientoValida">
-        <div class="row">
-          <div class="col-12">
-            <div class="col text-center">
-              <q-chip
+          <div class="q-pa-sm" v-show="fechaNacimientoValida">
+            <div class="row">
+              <div class="col-12">
+                <div class="col text-center">
+                  <q-chip
+                    color="positive"
+                    size="16px"
+                    text-color="white"
+                    icon="description"
+                    >Descripción cultural de la semilla de vida</q-chip
+                  >
+                </div>
+              </div>
+            </div>
+            <br />
+            <div class="row">
+              <div class="col-6">
+                <div class="q-pa-sm">
+                  <p class="field">
+                    Época de nacimiento y características
+                    <q-icon color="amber" name="light_mode" />
+                  </p>
+
+                  <q-input
+                    v-model="transitoarmonico.epocaCaracteristicas"
+                    filled
+                    type="textarea"
+                    autogrow
+                    readonly
+                  />
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="q-pa-sm">
+                  <p class="field">
+                    Luna de nacimiento y características
+                    <q-icon color="indigo" name="dark_mode" />
+                  </p>
+                  <q-input
+                    v-model="transitoarmonico.lunaCaracteristicas"
+                    filled
+                    type="textarea"
+                    autogrow
+                    readonly
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="q-pa-sm">
+            <div class="row">
+              <div class="col-12 text-center">
+                <q-chip
+                  color="positive"
+                  size="16px"
+                  icon="accessibility"
+                  text-color="white"
+                  >Dones y habilidades de la semilla de vida</q-chip
+                >
+              </div>
+            </div>
+            <br />
+            <div class="row">
+              <div class="col-6">
+                <div class="q-pa-sm">
+                  <p class="field">
+                    Relación con el entorno*
+                    <q-btn
+                      round
+                      dense
+                      flat
+                      icon="info"
+                      size="sm"
+                      style="color: #757575"
+                    >
+                      <q-tooltip>
+                        Información de ayuda para el digitador
+                      </q-tooltip>
+                    </q-btn>
+                  </p>
+                  <q-input
+                    v-model="transitoarmonico.relacionConEntorno"
+                    filled
+                    lazy-rules
+                    :rules="[requerido(), min(3)]"
+                    type="textarea"
+                  />
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="q-pa-sm">
+                  <p class="field">Relación con la familia y comunidad*</p>
+                  <q-input
+                    v-model="transitoarmonico.relacionConFamilia"
+                    filled
+                    lazy-rules
+                    :rules="[requerido(), min(3)]"
+                    type="textarea"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-6">
+                <div class="q-pa-sm">
+                  <p class="field">
+                    Fortalecimiento de habilidades de la semilla de vida*
+                  </p>
+                  <q-input
+                    v-model="transitoarmonico.habilidadesSemilla"
+                    filled
+                    lazy-rules
+                    :rules="[requerido(), min(3)]"
+                    type="textarea"
+                  />
+                </div>
+              </div>
+
+              <div class="col-6">
+                <div class="q-pa-sm">
+                  <p class="field">Observaciones técnicas*</p>
+                  <q-input
+                    v-model="transitoarmonico.observaciones"
+                    filled
+                    lazy-rules
+                    :rules="[requerido(), min(3)]"
+                    type="textarea"
+                    counter
+                    maxlength="120"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row" v-if="transitoarmonico.dinamizadores.length < 4">
+            <div class="col-6 q-pa-md">
+              <div class="">
+                <p class="field">Nombre del dinamizador*</p>
+              </div>
+              <q-input
+                outlined
+                :dense="dense"
+                v-model="nombreDinamizador"
+                lazy-rules
+                :rules="[requerido(), min(3), soloTexto()]"
+              ></q-input>
+            </div>
+            <div class="col-4 q-pa-md">
+              <div>
+                <p class="field">Cargo*</p>
+              </div>
+              <q-select
+                :dense="dense"
+                filled
+                v-model="cargo"
+                :options="cargos"
+                option-value="id"
+                option-label="nombre"
+                emit-value
+                map-options
+                behavior="menu"
+                lazy-rules
+                :rules="[select()]"
+                label="Seleccione un cargo"
+              />
+            </div>
+            <div class="col-2 q-pa-md">
+              <br />
+
+              <q-btn
+                round
                 color="positive"
-                size="16px"
-                text-color="white"
-                icon="description"
-                >Descripción cultural de la semilla de vida</q-chip
+                icon="add"
+                @click="agregarDinamizador"
+              />
+            </div>
+          </div>
+
+          <template v-if="transitoarmonico.dinamizadores.length == 4">
+            <div class="q-pa-md q-gutter-none">
+              <span
+                class="text-bold"
+                v-if="transitoarmonico.dinamizadores.length == 4"
+                >Lista de dinamizadores</span
               >
             </div>
-          </div>
-        </div>
-        <br />
-        <div class="row">
-          <div class="col-6">
-            <div class="q-pa-sm">
-              <p class="field">
-                Época de nacimiento y características
-                <q-icon color="amber" name="light_mode" />
-              </p>
-
-              <q-input
-                v-model="transitoarmonico.epocaCaracteristicas"
-                filled
-                type="textarea"
-                autogrow
-                readonly
-              />
-            </div>
-          </div>
-          <div class="col-6">
-            <div class="q-pa-sm">
-              <p class="field">
-                Luna de nacimiento y características
-                <q-icon color="indigo" name="dark_mode" />
-              </p>
-              <q-input
-                v-model="transitoarmonico.lunaCaracteristicas"
-                filled
-                type="textarea"
-                autogrow
-                readonly
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="q-pa-sm">
-        <div class="row">
-          <div class="col-12 text-center">
-            <q-chip
-              color="positive"
-              size="16px"
-              icon="accessibility"
-              text-color="white"
-              >Dones y habilidades de la semilla de vida</q-chip
-            >
-          </div>
-        </div>
-        <br />
-        <div class="row">
-          <div class="col-6">
-            <div class="q-pa-sm">
-              <p class="field">
-                Relación con el entorno*
-                <q-btn
-                  round
-                  dense
-                  flat
-                  icon="info"
-                  size="sm"
-                  style="color: #757575"
+          </template>
+          <template v-if="transitoarmonico.dinamizadores.length > 0">
+            <div class="row">
+              <div
+                v-for="(dinamizador, index) in dinamizadoresLista"
+                class="q-pa-sm q-gutter-xs"
+              >
+                <q-chip
+                  v-model="dinamizador.model"
+                  clickable
+                  icon="person"
+                  removable
+                  @remove="eliminarDinamizadorDeLista(dinamizador, index)"
                 >
-                  <q-tooltip>
-                    Información de ayuda para el digitador
-                  </q-tooltip>
+                  {{ dinamizador.nombre | capitalising }} -
+                  {{ dinamizador.cargo.nombre }}
+                </q-chip>
+              </div>
+            </div>
+            <!--        <q-btn color="blue" @click="dialogDinamizadores = true">
+              Dinamizadores
+              <q-badge
+                color="red"
+                rounded
+                floating
+                :label="transitoarmonico.dinamizadores.length"
+              />
+            </q-btn> -->
+
+            <!-- <label class="text-bold">: </label> -->
+            <!-- <q-badge rounded color="red" :label="dinamizadores.length" /> -->
+          </template>
+          <div class="row">
+            <div class="justify-center">
+              <div class="q-pa-md q-gutter-md">
+                <q-btn
+                  color="positive"
+                  label="Guardar registro"
+                  type="submit"
+                  :loading="responseBDOnSave.loading"
+                >
+                  <template v-slot:loading>
+                    <q-spinner-hourglass class="on-left" />
+                    Guardando...
+                  </template>
                 </q-btn>
-              </p>
-              <q-input
-                v-model="transitoarmonico.relacionConEntorno"
-                filled
-                lazy-rules
-                :rules="[requerido(), min(3)]"
-                type="textarea"
-              />
+                <q-btn
+                  color="white"
+                  text-color="black"
+                  label="Limpiar campos"
+                  @click="onReset"
+                />
+              </div>
             </div>
           </div>
-          <div class="col-6">
-            <div class="q-pa-sm">
-              <p class="field">Relación con la familia y comunidad*</p>
-              <q-input
-                v-model="transitoarmonico.relacionConFamilia"
-                filled
-                lazy-rules
-                :rules="[requerido(), min(3)]"
-                type="textarea"
-              />
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-6">
-            <div class="q-pa-sm">
-              <p class="field">
-                Fortalecimiento de habilidades de la semilla de vida*
-              </p>
-              <q-input
-                v-model="transitoarmonico.habilidadesSemilla"
-                filled
-                lazy-rules
-                :rules="[requerido(), min(3)]"
-                type="textarea"
-              />
-            </div>
-          </div>
+        </q-form>
+        <q-dialog v-model="dialogDinamizadores">
+          <q-card style="width: 500px; max-width: 80vw">
+            <q-card-section>
+              <div class="text-h5">Dinamizadores</div>
+            </q-card-section>
 
-          <div class="col-6">
-            <div class="q-pa-sm">
-              <p class="field">Observaciones técnicas*</p>
-              <q-input
-                v-model="transitoarmonico.observaciones"
-                filled
-                lazy-rules
-                :rules="[requerido(), min(3)]"
-                type="textarea"
-                counter
-                maxlength="120"
+            <q-card-section class="q-pt-none">
+              <q-table
+                :data="transitoarmonico.dinamizadores"
+                :columns="columns"
+                row-key="name"
+                hide-bottom
               />
-            </div>
-          </div>
-        </div>
+            </q-card-section>
+
+            <q-card-actions align="right">
+              <q-btn
+                label="Eliminar todos de la lista"
+                text-color="red"
+                @click="eliminarDinamizadores"
+              />
+              <q-btn label="Cerrar" text-color="primary" v-close-popup />
+            </q-card-actions>
+          </q-card>
+        </q-dialog>
       </div>
-      <div class="row" v-if="transitoarmonico.dinamizadores.length < 4">
-        <div class="col-6 q-pa-md">
-          <div class="">
-            <p class="field">Nombre del dinamizador*</p>
-          </div>
-          <q-input
-            outlined
-            :dense="dense"
-            v-model="nombreDinamizador"
-            lazy-rules
-            :rules="[requerido(), min(3), soloTexto()]"
-          ></q-input>
-        </div>
-        <div class="col-4 q-pa-md">
-          <div>
-            <p class="field">Cargo*</p>
-          </div>
-          <q-select
-            :dense="dense"
-            filled
-            v-model="cargo"
-            :options="cargos"
-            option-value="id"
-            option-label="nombre"
-            emit-value
-            map-options
-            behavior="menu"
-            lazy-rules
-            :rules="[select()]"
-            label="Seleccione un cargo"
-          />
-        </div>
-        <div class="col-2 q-pa-md">
-          <br />
-
-          <q-btn
-            round
-            color="positive"
-            icon="add"
-            @click="agregarDinamizador"
-          />
-        </div>
-      </div>
-
-      <template v-if="transitoarmonico.dinamizadores.length == 4">
-        <div class="q-pa-md q-gutter-none">
-          <span
-            class="text-bold"
-            v-if="transitoarmonico.dinamizadores.length == 4"
-            >Lista de dinamizadores</span
-          >
-        </div>
-      </template>
-      <template v-if="transitoarmonico.dinamizadores.length > 0">
-        <div class="row">
-          <div
-            v-for="(dinamizador, index) in dinamizadoresLista"
-            class="q-pa-sm q-gutter-xs"
-          >
-            <q-chip
-              v-model="dinamizador.model"
-              clickable
-              icon="person"
-              removable
-              @remove="eliminarDinamizadorDeLista(dinamizador, index)"
-            >
-              {{ dinamizador.nombre | capitalising }} -
-              {{ dinamizador.cargo.nombre }}
-            </q-chip>
-          </div>
-        </div>
-        <!--        <q-btn color="blue" @click="dialogDinamizadores = true">
-          Dinamizadores
-          <q-badge
-            color="red"
-            rounded
-            floating
-            :label="transitoarmonico.dinamizadores.length"
-          />
-        </q-btn> -->
-
-        <!-- <label class="text-bold">: </label> -->
-        <!-- <q-badge rounded color="red" :label="dinamizadores.length" /> -->
-      </template>
-      <div class="row">
-        <div class="justify-center">
-          <div class="q-pa-md q-gutter-md">
-            <q-btn
-              color="positive"
-              label="Guardar registro"
-              type="submit"
-              :loading="responseBDOnSave.loading"
-            >
-              <template v-slot:loading>
-                <q-spinner-hourglass class="on-left" />
-                Guardando...
-              </template>
-            </q-btn>
-            <q-btn
-              color="white"
-              text-color="black"
-              label="Limpiar campos"
-              @click="onReset"
-            />
-          </div>
-        </div>
-      </div>
-    </q-form>
-    <q-dialog v-model="dialogDinamizadores">
-      <q-card style="width: 500px; max-width: 80vw">
-        <q-card-section>
-          <div class="text-h5">Dinamizadores</div>
-        </q-card-section>
-
-        <q-card-section class="q-pt-none">
-          <q-table
-            :data="transitoarmonico.dinamizadores"
-            :columns="columns"
-            row-key="name"
-            hide-bottom
-          />
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn
-            label="Eliminar todos de la lista"
-            text-color="red"
-            @click="eliminarDinamizadores"
-          />
-          <q-btn label="Cerrar" text-color="primary" v-close-popup />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
+    </div>
   </div>
-</div>
-</div>
 </template>
 
 <style scoped>
@@ -757,6 +756,12 @@ export default {
         this.transitoarmonico.fechaNacimiento =
           moment(fechaNacimiento).format("YYYY/MM/DD");
       }
+      
+      console.log("📅 [DatosSeguimientoSemilla] Fecha nacimiento:", this.transitoarmonico.fechaNacimiento);
+      console.log("✅ [DatosSeguimientoSemilla] ¿Es válida?", moment(fechaNacimiento).isValid());
+      console.log("📋 [BD] Todos los registros Luna:", this.infoNasaLuna);
+      console.log("📋 [BD] Todos los registros Sol:", this.infoNasaSol);
+      
       if (moment(fechaNacimiento).isValid()) {
         this.fechaNacimientoValida = true;
 
@@ -771,12 +776,17 @@ export default {
           this.infoNasaLuna,
           this.apiLuna.edad
         );
+        
+        console.log("🌙 [Luna] Datos completos:", faseLunar);
+        console.log("🌙 [Luna] nombreNasa:", faseLunar ? faseLunar.nombreNasa : "UNDEFINED");
+        console.log("🌙 [Luna] recomendaciones:", faseLunar ? faseLunar.recomendaciones : "UNDEFINED");
+        
         this.luna = new Luna(
-          faseLunar.nombreNasa,
-          faseLunar.nombreEsp,
-          faseLunar.inicio,
-          faseLunar.fin,
-          faseLunar.recomendaciones
+          faseLunar ? faseLunar.nombreNasa : "N/A",
+          faseLunar ? faseLunar.nombreEsp : "N/A",
+          faseLunar ? faseLunar.inicio : "N/A",
+          faseLunar ? faseLunar.fin : "N/A",
+          faseLunar ? faseLunar.recomendaciones : "Sin información disponible"
         );
 
         //listar información del sol
@@ -785,16 +795,25 @@ export default {
           this.transitoarmonico.fechaNacimiento
         );
 
+        console.log("☀️ [Sol] Datos completos:", ep);
+        console.log("☀️ [Sol] nombreNasa:", ep ? ep.nombreNasa : "UNDEFINED");
+        console.log("☀️ [Sol] narracion:", ep ? ep.narracion : "UNDEFINED");
+
         this.sol = new Sol(
-          ep.nombreNasa,
-          ep.nombreEsp,
-          ep.fecha,
-          ep.fechaInicio,
-          ep.fechaFin,
-          ep.narracion
+          ep ? ep.nombreNasa : "N/A",
+          ep ? ep.nombreEsp : "N/A",
+          ep ? ep.fecha : "N/A",
+          ep ? ep.fechaInicio : "N/A",
+          ep ? ep.fechaFin : "N/A",
+          ep ? ep.narracion : "Sin información disponible"
         );
-        this.transitoarmonico.epocaCaracteristicas = this.sol.narracion;
-        this.transitoarmonico.lunaCaracteristicas = this.luna.recomendaciones;
+        
+        this.transitoarmonico.epocaCaracteristicas = this.sol.narracion || "Sin información disponible";
+        this.transitoarmonico.lunaCaracteristicas = this.luna.recomendaciones || "Sin información disponible";
+        
+        console.log("✨ [Resultado Final]");
+        console.log("epocaCaracteristicas:", this.transitoarmonico.epocaCaracteristicas);
+        console.log("lunaCaracteristicas:", this.transitoarmonico.lunaCaracteristicas);
       }
     },
     async obtenerInfoNasaSolAPI() {
@@ -1035,12 +1054,18 @@ export default {
       ta.fechaNacimiento = "1994/11/26";
       ta.fechaIngreso = "1994/11/26";
       ta.foto = null;
-      ta.epocaCaracteristicas = "nada";
-      ta.lunaCaracteristicas = "nada";
+      // Eliminar el llenado con "nada" para estos campos
+      // ta.epocaCaracteristicas = "nada";
+      // ta.lunaCaracteristicas = "nada";
       ta.relacionConEntorno = "nada";
       ta.relacionConFamilia = "nada";
       ta.habilidadesSemilla = "nada";
       ta.observaciones = "nada";
+      
+      // Llamar automáticamente a obtenerFechaDeCalendario para llenar los campos de época y luna
+      this.$nextTick(() => {
+        this.obtenerFechaDeCalendario();
+      });
     },
 
     onReset() {
@@ -1070,8 +1095,8 @@ export default {
       console.log(this.cargos);
     },
     async generateReport () {
-      
-      
+
+
     }
   },
 

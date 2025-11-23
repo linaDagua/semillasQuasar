@@ -1,6 +1,6 @@
 export default class Luna {
 
-    constructor(nombreNasa, nombreEsp, inicio, fin, habilidades, debilidades )
+    constructor(nombreNasa, nombreEsp, inicio, fin, habilidades, debilidades, recomendaciones)
     {
         this.nombreNasa = nombreNasa;
         this.nombreEsp = nombreEsp;
@@ -8,6 +8,7 @@ export default class Luna {
         this.fin = fin;
         this.habilidades = habilidades;
         this.debilidades = debilidades;
+        this.recomendaciones = recomendaciones;
     }
     obtenerFaseLunar(fases, edad)
     {

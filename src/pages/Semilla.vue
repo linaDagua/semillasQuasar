@@ -185,14 +185,14 @@
               mask="date"
               :rules="['date']"
               placeholder="AAAA/MM/DD"
-              @change="obtenerDatosLunaSol()"
+              @change="obtenerDatosLunaSol(null)"
             >
               <template v-slot:label>
                 Fecha de nacimiento <span class="text-weight-bold text-deep-orange">*</span>
               </template>
               <template v-slot:append>
                 <q-icon name="event" class="cursor-pointer">
-                  <q-popup-proxy>
+                  <q-popup-proxy @before-show="sincronizarFechaCalendario" transition-show="scale" transition-hide="scale">
                     <q-date
                       v-model="fechaNacimientoTemporal"
                       today-btn
@@ -209,7 +209,7 @@
                         <q-btn
                           label="Aceptar"
                           color="primary"
-                          @click="obtenerFechaDeCalendario()"
+                          @click="obtenerFechaDeCalendario(true)"
                           flat
                           v-close-popup
                         />
@@ -276,11 +276,11 @@
                         <q-item-label header class="p-3">{{ apiLuna.fase }} ({{ apiLuna.edad }} días) -
                           {{ apiLuna.imagen }}  </q-item-label>
 
-                        <q-list v-for="(rec, i) in luna.habilidades" :key="i">
+                        <q-list v-for="(rec, i) in (Array.isArray(luna.habilidades) ? luna.habilidades : [])" :key="i">
                           <transition name="expand">
-                            <q-item :class="{splitInfo: showMoreMoon && i >= (luna.habilidades.length/2) }">
+                            <q-item :class="{splitInfo: showMoreMoon && i >= ((Array.isArray(luna.habilidades) ? luna.habilidades.length : 0)/2) }">
 
-                              <q-item-section :class="{readMore: showMoreMoon && i >= (luna.habilidades.length/2) -1}" >
+                              <q-item-section :class="{readMore: showMoreMoon && i >= ((Array.isArray(luna.habilidades) ? luna.habilidades.length : 0)/2) -1}" >
                                 <q-item-label >{{rec}}</q-item-label>
 
                               </q-item-section>
@@ -292,7 +292,7 @@
 
                             </q-item>
                           </transition>
-                          <q-separator :class="{splitInfo: showMoreMoon && i+1 >= (luna.habilidades.length/2) }" spaced inset v-if="i< luna.habilidades.length"/>
+                          <q-separator :class="{splitInfo: showMoreMoon && i+1 >= ((Array.isArray(luna.habilidades) ? luna.habilidades.length : 0)/2) }" spaced inset v-if="i< (Array.isArray(luna.habilidades) ? luna.habilidades.length : 0)"/>
 
 
                         </q-list>
@@ -372,6 +372,7 @@
                       <p class="p-4 text-bold align-title">
                         {{ sol.nombreNasa }} - {{ sol.nombreEsp }}
                       </p>
+                      {{ sol.narracion }}
 
                       <p class="p-1 align-title">{{ sol.fecha }}</p>
 
@@ -2115,14 +2116,49 @@ export default {
         this.fechaUltimoControlTemporal;
     },
 
-    obtenerFechaDeCalendario() {
-      this.beneficiario.fechaNacimiento = "";
-      let fechaCalendario = new Date(this.fechaNacimientoTemporal);
-      this.obtenerDatosLunaSol(fechaCalendario);
-      //obtener los meses que tiene el beneficiario
-      var mesesBeneficiario = moment().diff(fechaCalendario, "months", false);
+    obtenerFechaDeCalendario(desdeCalendario = false) {
+      let fechaParaUsar;
 
-      let duration = moment.duration(moment().diff(fechaCalendario));
+      if (desdeCalendario) {
+        // Si viene del botón Aceptar del calendario, priorizamos la fecha temporal seleccionada
+        fechaParaUsar = this.fechaNacimientoTemporal;
+        if (fechaParaUsar) {
+          this.beneficiario.fechaNacimiento = fechaParaUsar;
+        }
+      } else {
+        // Si viene del botón de búsqueda (lupa), priorizamos lo escrito en el input
+        fechaParaUsar = this.beneficiario.fechaNacimiento;
+
+        // Fallback: Si el input está vacío, ver si hay algo en temporal
+        if (!fechaParaUsar && this.fechaNacimientoTemporal) {
+          fechaParaUsar = this.fechaNacimientoTemporal;
+          this.beneficiario.fechaNacimiento = fechaParaUsar;
+        }
+      }
+
+      // Si después de esto no tenemos fecha, no hacemos nada
+      if (!fechaParaUsar) return;
+
+      // Sincronizar la temporal
+      this.fechaNacimientoTemporal = fechaParaUsar;
+
+      console.log("📅 Fecha usada para cálculo:", fechaParaUsar);
+
+      // Procesar los datos de Luna y Sol
+      this.obtenerDatosLunaSol(null);
+
+      // Calcular edad
+      let fechaMoment = moment(fechaParaUsar, "YYYY/MM/DD");
+
+      if (!fechaMoment.isValid()) {
+        console.log("⚠️ Fecha inválida para cálculo de edad");
+        return;
+      }
+
+      var mesesBeneficiario = moment().diff(fechaMoment, "months", false);
+      console.log("⏱️ Meses del beneficiario:", mesesBeneficiario);
+
+      let duration = moment.duration(moment().diff(fechaMoment));
       const formatDuration = (duration) => {
         let years = duration.years();
         let months = duration.months();
@@ -2150,6 +2186,7 @@ export default {
 
       duration.humanize();
       this.edadBeneficiario = formatDuration(duration);
+      console.log("👶 Edad del beneficiario:", this.edadBeneficiario);
 
       //arreglar estas fechas
 
@@ -2191,31 +2228,49 @@ export default {
       //INFORMACIÓN PARA NIÑAS Y NIÑOS MENORES DE 6 MESES
       if (mesesBeneficiario >= 0 && mesesBeneficiario < 6) {
         console.log("menor de 6");
-        this.obtenerDatosLunaSol(fechaCalendario);
         this.beneficiario.rangoEdad = 1;
       } else if (mesesBeneficiario >= 6 && mesesBeneficiario <= 12) {
         console.log("entre 6 y un año");
         this.beneficiario.rangoEdad = 2;
-        this.obtenerDatosLunaSol(fechaCalendario);
       } else if (mesesBeneficiario > 12 && mesesBeneficiario <= 216) {
         console.log("mayor de 1 año");
         this.beneficiario.rangoEdad = 3;
-        this.obtenerDatosLunaSol(fechaCalendario);
       } else {
         console.log("No es una fecha valida");
       }
     },
 
+    sincronizarFechaCalendario() {
+      if (this.beneficiario.fechaNacimiento) {
+        // Q-date usa formato YYYY/MM/DD por defecto con string
+        this.fechaNacimientoTemporal = this.beneficiario.fechaNacimiento;
+      }
+    },
+
     obtenerDatosLunaSol(fechaCalendario) {
       let fechaNacimiento = "";
-      if (this.beneficiario.fechaNacimiento) {
-        fechaNacimiento = new Date(this.beneficiario.fechaNacimiento);
-      } else {
-        fechaNacimiento = fechaCalendario;
-        this.beneficiario.fechaNacimiento =
-          moment(fechaNacimiento).format("YYYY/MM/DD");
+      let momentFecha;
+
+      // Caso 1: Viene fecha específica del argumento (ej: desde el calendario)
+      if (fechaCalendario && (fechaCalendario instanceof Date || typeof fechaCalendario === 'string')) {
+         fechaNacimiento = fechaCalendario;
+         // Actualizar el modelo solo si viene del argumento (calendario)
+         this.beneficiario.fechaNacimiento = moment(fechaNacimiento).format("YYYY/MM/DD");
       }
-      if (moment(fechaNacimiento).isValid()) {
+      // Caso 2: No hay argumento, leer del modelo (ej: enter en input)
+      else if (this.beneficiario.fechaNacimiento) {
+        momentFecha = moment(this.beneficiario.fechaNacimiento, "YYYY/MM/DD");
+        if (momentFecha.isValid()) {
+           fechaNacimiento = momentFecha.toDate();
+        }
+      }
+      // Caso 3: Nada válido
+      else {
+        return;
+      }
+
+      // Revalidar con moment para asegurar consistencia
+      if (fechaNacimiento && moment(fechaNacimiento).isValid()) {
         this.fechaNacimientoValida = true;
 
         //obtener inforación de la luna
@@ -2229,31 +2284,67 @@ export default {
           this.infoNasaLuna,
           this.apiLuna.edad
         );
-        let habilidades= [];
-        console.log("fase lunar", faseLunar)
-        let  recsText = faseLunar.habilidades.split('",')
-        for(let i = 0; i< recsText.length; i++){
-          if(recsText[i] !== ""){
-            let r = recsText[i].replace('"', "")
-            habilidades.push(r)
+        // Procesar HABILIDADES (que vienen del campo 'recomendaciones' de la BD)
+        let habilidades = [];
+        // El usuario indica que el campo con la lista larga es 'recomendaciones' en la BD
+        // pero en la UI se muestra en la sección que itera 'luna.habilidades'
+        if (faseLunar && faseLunar.recomendaciones) {
+          if (Array.isArray(faseLunar.recomendaciones)) {
+            habilidades = faseLunar.recomendaciones;
+          } else {
+            let textoRecomendaciones = faseLunar.recomendaciones.toString().trim();
+            textoRecomendaciones = textoRecomendaciones.replace(/\s*===>.*$/, '');
+            // Dividir por el separador de la BD
+            let recsText = textoRecomendaciones.split('","');
+            for (let i = 0; i < recsText.length; i++) {
+              if (recsText[i] !== "") {
+                let r = recsText[i].trim();
+                if (r.startsWith('"')) r = r.substring(1);
+                if (r.endsWith('"')) r = r.substring(0, r.length - 1);
+                r = r.trim().replace(/===>.*$/, '').trim();
+                if (r !== "") {
+                  habilidades.push(r);
+                }
+              }
+            }
           }
         }
-        let debilidades= [];
-        console.log("fase lunar", faseLunar)
-        let  debilidadesText = faseLunar.debilidades.split('",')
-        for(let i = 0; i< debilidadesText.length; i++){
-          if(debilidadesText[i] !== ""){
-            let r = debilidadesText[i].replace('"', "")
-            debilidades.push(r)
+
+        // Procesar DEBILIDADES (si existen en 'debilidades' o 'aspectos_negativos' en BD)
+        let debilidades = [];
+        if (faseLunar && faseLunar.debilidades) {
+          if (Array.isArray(faseLunar.debilidades)) {
+            debilidades = faseLunar.debilidades;
+          } else {
+            let textoDebilidades = faseLunar.debilidades.toString().trim();
+            textoDebilidades = textoDebilidades.replace(/\s*===>.*$/, '');
+            let debilidadesText = textoDebilidades.split('","');
+            for (let i = 0; i < debilidadesText.length; i++) {
+              if (debilidadesText[i] !== "") {
+                let r = debilidadesText[i].trim();
+                if (r.startsWith('"')) r = r.substring(1);
+                if (r.endsWith('"')) r = r.substring(0, r.length - 1);
+                r = r.trim().replace(/===>.*$/, '').trim();
+                if (r !== "") {
+                  debilidades.push(r);
+                }
+              }
+            }
           }
         }
+
+        // Instanciar objeto Luna con el orden correcto del constructor:
+        // (nombreNasa, nombreEsp, inicio, fin, habilidades, debilidades, recomendaciones)
+        // Nota: Pasamos el array procesado 'habilidades' (que viene de recomendaciones BD) al param 'habilidades'
+        // para que se muestre en el v-for de la UI.
         this.luna = new Luna(
-          faseLunar.nombreNasa,
-          faseLunar.nombreEsp,
-          faseLunar.inicio,
-          faseLunar.fin,
-          habilidades,
-          debilidades
+          faseLunar ? faseLunar.nombreNasa : "N/A",
+          faseLunar ? faseLunar.nombreEsp : "N/A",
+          faseLunar ? faseLunar.inicio : "N/A",
+          faseLunar ? faseLunar.fin : "N/A",
+          habilidades,    // 5to param: habilidades (Array procesado de recomendaciones BD)
+          debilidades,    // 6to param: debilidades (Array procesado)
+          "Ver arriba"    // 7mo param: recomendaciones (Ya usado en habilidades)
         );
 
         //listar información del sol
@@ -2262,30 +2353,35 @@ export default {
           this.beneficiario.fechaNacimiento
         );
 
-        let habilidadesSol= [];
-        let  habilidadesText = ep.habilidades.split('",')
-        for(let i = 0; i< habilidadesText.length; i++){
-          if(habilidadesText[i] !== ""){
-            let r = habilidadesText[i].replace('"', "")
-            habilidadesSol.push(r)
+        let habilidadesSol = [];
+        if (ep && ep.habilidades) {
+          let habilidadesText = ep.habilidades.split('",');
+          for (let i = 0; i < habilidadesText.length; i++) {
+            if (habilidadesText[i] !== "") {
+              let r = habilidadesText[i].replace('"', "");
+              habilidadesSol.push(r);
+            }
           }
         }
 
-        let debilidadesSol= [];
-        let  debilidadesSolText = ep.debilidades.split('",')
-        for(let i = 0; i< debilidadesSolText.length; i++){
-          if(debilidadesSolText[i] !== ""){
-            let r = debilidadesSolText[i].replace('"', "")
-            debilidadesSol.push(r)
+        let debilidadesSol = [];
+        if (ep && ep.debilidades) {
+          let debilidadesSolText = ep.debilidades.split('",');
+          for (let i = 0; i < debilidadesSolText.length; i++) {
+            if (debilidadesSolText[i] !== "") {
+              let r = debilidadesSolText[i].replace('"', "");
+              debilidadesSol.push(r);
+            }
           }
         }
 
         this.sol = new Sol(
-          ep.nombreNasa,
-          ep.nombreEsp,
-          ep.fecha,
-          ep.fechaInicio,
-          ep.fechaFin,
+          ep ? ep.nombreNasa : "N/A",
+          ep ? ep.nombreEsp : "N/A",
+          ep ? ep.fecha : "N/A",
+          ep ? ep.fechaInicio : "N/A",
+          ep ? ep.fechaFin : "N/A",
+          ep ? ep.narracion : "N/A",
           habilidadesSol,
           debilidadesSol
         );

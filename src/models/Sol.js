@@ -2,15 +2,14 @@ import * as moment from 'moment';
 
 export default class Sol {
 
-    constructor(nombreNasa, nombreEsp, fecha, fechaInicio, fechaFin, habilidades, debilidades )
+    constructor(nombreNasa, nombreEsp, fecha, fechaInicio, fechaFin, narracion)
     {
         this.nombreNasa = nombreNasa;
         this.nombreEsp = nombreEsp;
         this.fecha = fecha;
         this.fechaInicio = fechaInicio;
         this.fechaFin = fechaFin;
-        this.habilidades = habilidades;
-        this.debilidades = debilidades;
+        this.narracion = narracion;
     }
 
     obtenerEpocaSolarAsignada(epocas, fechaNacimiento) {
@@ -52,6 +51,7 @@ export default class Sol {
       if(epocaSol === undefined){
         epocaSol = epocas[0]
       }
+      console.log("✅ [Sol.obtenerEpocaSolarAsignada] Época encontrada:", epocaSol);
       return epocaSol
     }
 }
